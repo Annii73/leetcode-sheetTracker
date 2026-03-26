@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeetCode Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a40;
+    --accent: #f97316;
+    --accent2: #818cf8;
+    --green: #4ade80;
+    --yellow: #facc15;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --muted: #64748b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+
+  .stats-bar {
+    display: flex;
+    gap: 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+  }
+  .stat { display: flex; flex-direction: column; align-items: center; }
+  .stat-val { font-size: 1.4rem; font-weight: 700; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.orange { color: var(--accent); }
+  .stat-label { color: var(--muted); font-size: 0.65rem; text-transform: uppercase; }
+
+  .progress-wrap {
+    padding: 1rem 2rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .progress-bar-bg {
+    background: var(--border);
+    border-radius: 999px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.5s ease;
+  }
+  .progress-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .controls {
+    padding: 1rem 2rem;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(249,115,22,0.08);
+  }
+
+  .search {
+    margin-left: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    outline: none;
+    width: 220px;
+    transition: border-color 0.15s;
+  }
+  .search:focus { border-color: var(--accent2); }
+  .search::placeholder { color: var(--muted); }
+
+  main { padding: 1rem 2rem 3rem; }
+
+  .topic-section { margin-bottom: 2rem; }
+
+  .topic-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .topic-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .topic-title {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+
+  .topic-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .topic-progress-mini {
+    background: var(--border);
+    border-radius: 999px;
+    height: 4px;
+    width: 60px;
+    overflow: hidden;
+  }
+  .topic-progress-mini-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+
+  .collapse-icon {
+    color: var(--muted);
+    font-size: 0.7rem;
+    transition: transform 0.2s;
+  }
+  .collapsed .collapse-icon { transform: rotate(-90deg); }
+
+  .problems-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.5rem;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+
+  .problem-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.65rem 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    color: inherit;
+  }
+  .problem-card:hover {
+    border-color: var(--accent2);
+    background: rgba(129,140,248,0.05);
+    transform: translateY(-1px);
+  }
+  .problem-card.done {
+    border-color: rgba(74,222,128,0.3);
+    background: rgba(74,222,128,0.04);
+  }
+  .problem-card.done .prob-name { text-decoration: line-through; color: var(--muted); }
+
+  .checkbox {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    font-size: 0.65rem;
+  }
+  .problem-card.done .checkbox {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+
+  .prob-info { flex: 1; min-width: 0; }
+  .prob-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+  .prob-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.15s;
+  }
+
+  .diff-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+  }
+  .E { background: rgba(74,222,128,0.15); color: var(--green); }
+  .M { background: rgba(250,204,21,0.15); color: var(--yellow); }
+  .H { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  .pattern-tag {
+    font-size: 0.6rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent2);
+    background: rgba(129,140,248,0.1);
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .lc-link {
+    color: var(--accent2);
+    font-size: 0.65rem;
+    text-decoration: none;
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+  }
+  .lc-link:hover { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    header, .controls, main { padding-left: 1rem; padding-right: 1rem; }
+    .search { width: 100%; }
+    .problems-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">LC<span>.</span>Tracker</div>
+  <div class="stats-bar">
+    <div class="stat"><span class="stat-val green" id="doneCount">0</span><span class="stat-label">Done</span></div>
+    <div class="stat"><span class="stat-val orange" id="totalCount">0</span><span class="stat-label">Total</span></div>
+    <div class="stat"><span class="stat-val" id="pctCount" style="color:var(--accent2)">0%</span><span class="stat-label">Progress</span></div>
+  </div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-label" id="progressLabel">0 / 0 problems completed</div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<div class="controls">
+  <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+  <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+  <button class="filter-btn" onclick="setFilter('done', this)">Done ✓</button>
+  <button class="filter-btn" onclick="setFilter('E', this)">Easy</button>
+  <button class="filter-btn" onclick="setFilter('M', this)">Medium</button>
+  <button class="filter-btn" onclick="setFilter('H', this)">Hard</button>
+  <input class="search" type="text" id="searchBox" placeholder="Search problem..." oninput="renderAll()">
+</div>
+
+<main id="mainContent"></main>
+
+<script>
+const TOPICS = [
+  {
+    id: "arrays-hashing",
+    name: "Arrays & Hashing",
+    icon: "🗂️",
+    color: "#f97316",
+    problems: [
+      { id: 1, n: 26, name: "Remove Duplicates from Sorted Array", d: "E", pat: "Two Pointer" },
+      { id: 2, n: 27, name: "Remove Element", d: "E", pat: "Two Pointer" },
+      { id: 3, n: 88, name: "Merge Sorted Array", d: "E", pat: "Two Pointer" },
+      { id: 4, n: 136, name: "Single Number", d: "E", pat: "Bit XOR" },
+      { id: 5, n: 268, name: "Missing Number", d: "E", pat: "Math/XOR" },
+      { id: 6, n: 724, name: "Find Pivot Index", d: "E", pat: "Prefix Sum" },
+      { id: 7, n: 5, name: "Longest Palindromic Substring", d: "M", pat: "Expand Around Center" },
+      { id: 8, n: 49, name: "Group Anagrams", d: "M", pat: "HashMap" },
+      { id: 9, n: 56, name: "Merge Intervals", d: "M", pat: "Sorting" },
+      { id: 10, n: 128, name: "Longest Consecutive Sequence", d: "M", pat: "HashSet" },
+      { id: 11, n: 169, name: "Majority Element", d: "E", pat: "Boyer-Moore" },
+      { id: 12, n: 229, name: "Majority Element II", d: "M", pat: "Boyer-Moore" },
+      { id: 13, n: 448, name: "Find All Numbers Disappeared in Array", d: "E", pat: "Cyclic Sort" },
+      { id: 14, n: 238, name: "Product of Array Except Self", d: "M", pat: "Prefix/Suffix" },
+      { id: 15, n: 48, name: "Rotate Image", d: "M", pat: "Matrix" },
+      { id: 16, n: 36, name: "Valid Sudoku", d: "M", pat: "HashMap" },
+    ]
+  },
+  {
+    id: "two-pointer",
+    name: "Two Pointers",
+    icon: "👆",
+    color: "#818cf8",
+    problems: [
+      { id: 20, n: 167, name: "Two Sum II - Input Array Is Sorted", d: "M", pat: "Two Pointer" },
+      { id: 21, n: 977, name: "Squares of a Sorted Array", d: "E", pat: "Two Pointer" },
+      { id: 22, n: 344, name: "Reverse String", d: "E", pat: "Two Pointer" },
+      { id: 23, n: 345, name: "Reverse Vowels of a String", d: "E", pat: "Two Pointer" },
+      { id: 24, n: 15, name: "3Sum", d: "M", pat: "Sort + Two Pointer" },
+      { id: 25, n: 11, name: "Container With Most Water", d: "M", pat: "Greedy Two Pointer" },
+      { id: 26, n: 876, name: "Middle of the Linked List", d: "E", pat: "Fast/Slow Pointer" },
+      { id: 27, n: 142, name: "Linked List Cycle II", d: "M", pat: "Fast/Slow Pointer" },
+      { id: 28, n: 287, name: "Find the Duplicate Number", d: "M", pat: "Fast/Slow Pointer" },
+    ]
+  },
+  {
+    id: "sliding-window",
+    name: "Sliding Window",
+    icon: "🪟",
+    color: "#34d399",
+    problems: [
+      { id: 30, n: 3, name: "Longest Substring Without Repeating Characters", d: "M", pat: "Sliding Window" },
+      { id: 31, n: 209, name: "Minimum Size Subarray Sum", d: "M", pat: "Sliding Window" },
+      { id: 32, n: 560, name: "Subarray Sum Equals K", d: "M", pat: "Prefix Sum + HashMap" },
+    ]
+  },
+  {
+    id: "binary-search",
+    name: "Binary Search",
+    icon: "🔍",
+    color: "#f472b6",
+    problems: [
+      { id: 35, n: 33, name: "Search in Rotated Sorted Array", d: "M", pat: "Binary Search" },
+      { id: 36, n: 322, name: "Coin Change", d: "M", pat: "DP" },
+      { id: 37, n: 875, name: "Koko Eating Bananas", d: "M", pat: "Binary Search on Answer" },
+      { id: 38, n: 1011, name: "Capacity To Ship Packages Within D Days", d: "M", pat: "Binary Search on Answer" },
+      { id: 39, n: 410, name: "Split Array Largest Sum", d: "H", pat: "Binary Search on Answer" },
+    ]
+  },
+  {
+    id: "strings",
+    name: "Strings",
+    icon: "🔤",
+    color: "#fbbf24",
+    problems: [
+      { id: 40, n: 387, name: "First Unique Character in a String", d: "E", pat: "HashMap" },
+      { id: 41, n: 58, name: "Length of Last Word", d: "E", pat: "String" },
+      { id: 42, n: 151, name: "Reverse Words in a String", d: "M", pat: "String" },
+      { id: 43, n: 20, name: "Valid Parentheses", d: "E", pat: "Stack" },
+      { id: 44, n: 415, name: "Add Strings", d: "E", pat: "String Simulation" },
+      { id: 45, n: 67, name: "Add Binary", d: "E", pat: "String Simulation" },
+      { id: 46, n: 125, name: "Valid Palindrome", d: "E", pat: "Two Pointer" },
+      { id: 47, n: 22, name: "Generate Parentheses", d: "M", pat: "Backtracking" },
+      { id: 48, n: 50, name: "Pow(x, n)", d: "M", pat: "Fast Exponentiation" },
+    ]
+  },
+  {
+    id: "stack-queue",
+    name: "Stack & Queue",
+    icon: "📚",
+    color: "#f97316",
+    problems: [
+      { id: 50, n: 496, name: "Next Greater Element I", d: "E", pat: "Monotonic Stack" },
+      { id: 51, n: 503, name: "Next Greater Element II", d: "M", pat: "Monotonic Stack" },
+      { id: 52, n: 739, name: "Daily Temperatures", d: "M", pat: "Monotonic Stack" },
+      { id: 53, n: 150, name: "Evaluate Reverse Polish Notation", d: "M", pat: "Stack" },
+      { id: 54, n: 71, name: "Simplify Path", d: "M", pat: "Stack" },
+      { id: 55, n: 155, name: "Min Stack", d: "M", pat: "Stack" },
+      { id: 56, n: 225, name: "Implement Stack using Queues", d: "E", pat: "Design" },
+      { id: 57, n: 232, name: "Implement Queue using Stacks", d: "E", pat: "Design" },
+      { id: 58, n: 735, name: "Asteroid Collision", d: "M", pat: "Stack Simulation" },
+    ]
+  },
+  {
+    id: "linked-list",
+    name: "Linked List",
+    icon: "🔗",
+    color: "#818cf8",
+    problems: [
+      { id: 60, n: 203, name: "Remove Linked List Elements", d: "E", pat: "Pointer" },
+      { id: 61, n: 237, name: "Delete Node in a Linked List", d: "M", pat: "Pointer" },
+      { id: 62, n: 234, name: "Palindrome Linked List", d: "E", pat: "Fast/Slow + Reverse" },
+      { id: 63, n: 92, name: "Reverse Linked List II", d: "M", pat: "Pointer" },
+      { id: 64, n: 328, name: "Odd Even Linked List", d: "M", pat: "Pointer" },
+      { id: 65, n: 138, name: "Copy List with Random Pointer", d: "M", pat: "HashMap" },
+      { id: 66, n: 148, name: "Sort List", d: "M", pat: "Merge Sort" },
+    ]
+  },
+  {
+    id: "trees",
+    name: "Trees & BST",
+    icon: "🌳",
+    color: "#4ade80",
+    problems: [
+      { id: 70, n: 226, name: "Invert Binary Tree", d: "E", pat: "DFS/BFS" },
+      { id: 71, n: 110, name: "Balanced Binary Tree", d: "E", pat: "DFS" },
+      { id: 72, n: 112, name: "Path Sum", d: "E", pat: "DFS" },
+      { id: 73, n: 257, name: "Binary Tree Paths", d: "E", pat: "DFS + Backtracking" },
+      { id: 74, n: 543, name: "Diameter of Binary Tree", d: "E", pat: "DFS" },
+      { id: 75, n: 236, name: "Lowest Common Ancestor of Binary Tree", d: "M", pat: "DFS" },
+      { id: 76, n: 572, name: "Subtree of Another Tree", d: "E", pat: "DFS" },
+      { id: 77, n: 199, name: "Binary Tree Right Side View", d: "M", pat: "BFS/DFS" },
+      { id: 78, n: 98, name: "Validate Binary Search Tree", d: "M", pat: "Inorder/Bounds" },
+      { id: 79, n: 230, name: "Kth Smallest Element in a BST", d: "M", pat: "Inorder DFS" },
+      { id: 80, n: 235, name: "Lowest Common Ancestor of BST", d: "M", pat: "BST Property" },
+    ]
+  },
+  {
+    id: "graphs",
+    name: "Graphs",
+    icon: "🕸️",
+    color: "#fb7185",
+    problems: [
+      { id: 85, n: 207, name: "Course Schedule", d: "M", pat: "Topological Sort" },
+      { id: 86, n: 994, name: "Rotting Oranges", d: "M", pat: "Multi-source BFS" },
+      { id: 87, n: 200, name: "Number of Islands", d: "M", pat: "BFS/DFS" },
+    ]
+  },
+  {
+    id: "dp",
+    name: "Dynamic Programming",
+    icon: "🧠",
+    color: "#c084fc",
+    problems: [
+      { id: 90, n: 83, name: "Remove Duplicates from Sorted List", d: "E", pat: "Pointer" },
+      { id: 91, n: 53, name: "Maximum Subarray", d: "M", pat: "Kadane's Algorithm" },
+      { id: 92, n: 121, name: "Best Time to Buy and Sell Stock", d: "E", pat: "Greedy/DP" },
+      { id: 93, n: 122, name: "Best Time to Buy and Sell Stock II", d: "M", pat: "Greedy" },
+      { id: 94, n: 55, name: "Jump Game", d: "M", pat: "Greedy" },
+      { id: 95, n: 134, name: "Gas Station", d: "M", pat: "Greedy" },
+      { id: 96, n: 131, name: "Palindrome Partitioning", d: "M", pat: "Backtracking + DP" },
+      { id: 97, n: 239, name: "Sliding Window Maximum", d: "H", pat: "Monotonic Deque" },
+      { id: 98, n: 215, name: "Kth Largest Element in Array", d: "M", pat: "QuickSelect/Heap" },
+      { id: 99, n: 347, name: "Top K Frequent Elements", d: "M", pat: "Heap/Bucket Sort" },
+    ]
+  },
+  {
+    id: "math-bits",
+    name: "Math & Bit Manipulation",
+    icon: "⚡",
+    color: "#fbbf24",
+    problems: [
+      { id: 100, n: 338, name: "Counting Bits", d: "E", pat: "DP/Bits" },
+      { id: 101, n: 191, name: "Number of 1 Bits", d: "E", pat: "Bit Manipulation" },
+      { id: 102, n: 190, name: "Reverse Bits", d: "E", pat: "Bit Manipulation" },
+      { id: 103, n: 371, name: "Sum of Two Integers", d: "M", pat: "Bit Manipulation" },
+      { id: 104, n: 75, name: "Sort Colors", d: "M", pat: "Dutch National Flag" },
+      { id: 105, n: 42, name: "Trapping Rain Water", d: "H", pat: "Two Pointer/Stack" },
+      { id: 106, n: 139, name: "Word Break", d: "M", pat: "DP" },
+      { id: 107, n: 253, name: "Meeting Rooms II", d: "M", pat: "Sorting + Heap" },
+      { id: 108, n: 210, name: "Course Schedule II", d: "M", pat: "Topological Sort" },
+      { id: 109, n: 133, name: "Clone Graph", d: "M", pat: "DFS + HashMap" },
+      { id: 110, n: 127, name: "Word Ladder", d: "H", pat: "BFS" },
+    ]
+  },
+  {
+    id: "matrix",
+    name: "Matrix & Simulation",
+    icon: "🔢",
+    color: "#34d399",
+    problems: [
+      { id: 115, n: 73, name: "Set Matrix Zeroes", d: "M", pat: "Matrix" },
+      { id: 116, n: 54, name: "Spiral Matrix", d: "M", pat: "Simulation" },
+      { id: 117, n: 46, name: "Permutations", d: "M", pat: "Backtracking" },
+      { id: 118, n: 78, name: "Subsets", d: "M", pat: "Backtracking" },
+      { id: 119, n: 70, name: "Climbing Stairs", d: "E", pat: "DP/Fibonacci" },
+      { id: 120, n: 198, name: "House Robber", d: "M", pat: "DP" },
+    ]
+  },
+];
+
+let done = new Set(JSON.parse(localStorage.getItem('lc_done') || '[]'));
+let currentFilter = 'all';
+
+function saveDone() {
+  localStorage.setItem('lc_done', JSON.stringify([...done]));
+}
+
+function toggleDone(key, card) {
+  if (done.has(key)) { done.delete(key); card.classList.remove('done'); card.querySelector('.checkbox').textContent = ''; }
+  else { done.add(key); card.classList.add('done'); card.querySelector('.checkbox').textContent = '✓'; }
+  saveDone();
+  updateStats();
+}
+
+function updateStats() {
+  const allProbs = TOPICS.flatMap(t => t.problems);
+  const total = allProbs.length;
+  const completed = allProbs.filter(p => done.has(`${p.n}`)).length;
+  const pct = total ? Math.round(completed / total * 100) : 0;
+  document.getElementById('doneCount').textContent = completed;
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('pctCount').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${completed} / ${total} problems completed`;
+  // update topic mini bars
+  TOPICS.forEach(t => {
+    const bar = document.getElementById(`mini-${t.id}`);
+    const lbl = document.getElementById(`lbl-${t.id}`);
+    if (!bar) return;
+    const tc = t.problems.filter(p => done.has(`${p.n}`)).length;
+    bar.style.width = t.problems.length ? (tc / t.problems.length * 100) + '%' : '0%';
+    if (lbl) lbl.textContent = `${tc}/${t.problems.length}`;
+  });
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+}
+
+function matchesFilter(p) {
+  if (currentFilter === 'done') return done.has(`${p.n}`);
+  if (currentFilter === 'pending') return !done.has(`${p.n}`);
+  if (['E','M','H'].includes(currentFilter)) return p.d === currentFilter;
+  return true;
+}
+
+function renderAll() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  const main = document.getElementById('mainContent');
+  main.innerHTML = '';
+
+  TOPICS.forEach(topic => {
+    const filtered = topic.problems.filter(p =>
+      matchesFilter(p) && (p.name.toLowerCase().includes(q) || String(p.n).includes(q) || p.pat.toLowerCase().includes(q))
+    );
+    if (filtered.length === 0) return;
+
+    const section = document.createElement('div');
+    section.className = 'topic-section';
+    section.id = `sec-${topic.id}`;
+
+    const tc = topic.problems.filter(p => done.has(`${p.n}`)).length;
+    const pct = topic.problems.length ? (tc / topic.problems.length * 100) : 0;
+
+    section.innerHTML = `
+      <div class="topic-header" onclick="toggleSection('${topic.id}')">
+        <div class="topic-icon" style="background:${topic.color}22; color:${topic.color}">${topic.icon}</div>
+        <div class="topic-title" style="color:${topic.color}">${topic.name}</div>
+        <div class="topic-meta">
+          <span id="lbl-${topic.id}">${tc}/${topic.problems.length}</span>
+          <div class="topic-progress-mini"><div class="topic-progress-mini-fill" id="mini-${topic.id}" style="width:${pct}%; background:${topic.color}"></div></div>
+          <span class="collapse-icon">▼</span>
+        </div>
+      </div>
+      <div class="problems-grid" id="grid-${topic.id}"></div>
+    `;
+
+    main.appendChild(section);
+    const grid = section.querySelector(`#grid-${topic.id}`);
+
+    filtered.forEach(p => {
+      const key = `${p.n}`;
+      const isDone = done.has(key);
+      const card = document.createElement('div');
+      card.className = 'problem-card' + (isDone ? ' done' : '');
+      card.innerHTML = `
+        <div class="checkbox">${isDone ? '✓' : ''}</div>
+        <div class="prob-info">
+          <div class="prob-num">#${p.n}</div>
+          <div class="prob-name">${p.name}</div>
+          <div style="margin-top:2px"><span class="pattern-tag">${p.pat}</span></div>
+        </div>
+        <span class="diff-badge ${p.d}">${p.d === 'E' ? 'Easy' : p.d === 'M' ? 'Med' : 'Hard'}</span>
+        <a class="lc-link" href="https://leetcode.com/problems/${p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}" target="_blank" onclick="e=>e.stopPropagation()">↗</a>
+      `;
+      card.addEventListener('click', (e) => {
+        if (e.target.classList.contains('lc-link') || e.target.tagName === 'A') return;
+        toggleDone(key, card);
+      });
+      grid.appendChild(card);
+    });
+  });
+
+  if (main.innerHTML === '') {
+    main.innerHTML = '<div class="empty-state">No problems match your filter 🙁</div>';
+  }
+  updateStats();
+}
+
+function toggleSection(id) {
+  const grid = document.getElementById(`grid-${id}`);
+  const sec = document.getElementById(`sec-${id}`);
+  if (!grid) return;
+  const isHidden = grid.style.display === 'none';
+  grid.style.display = isHidden ? 'grid' : 'none';
+  sec.querySelector('.collapse-icon').style.transform = isHidden ? '' : 'rotate(-90deg)';
+}
+
+renderAll();
+</script>
+</body>
+</html>
